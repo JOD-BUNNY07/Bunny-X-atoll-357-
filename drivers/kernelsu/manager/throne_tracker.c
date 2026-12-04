@@ -1,5 +1,4 @@
 #include "ksu.h"
-#include "compat/kernel_compat.h"
 #include "linux/cred.h"
 #include "linux/namei.h"
 #include "util.h"
@@ -312,13 +311,13 @@ void track_throne(bool prune_only)
     loff_t line_start = 0;
     char buf[KSU_MAX_PACKAGE_NAME];
     for (;;) {
-        ssize_t count = ksu_kernel_read_compat(fp, &chr, sizeof(chr), &pos);
+        ssize_t count = kernel_read(fp, &chr, sizeof(chr), &pos);
         if (count != sizeof(chr))
             break;
         if (chr != '\n')
             continue;
 
-        count = ksu_kernel_read_compat(fp, buf, sizeof(buf) - 1, &line_start);
+        count = kernel_read(fp, buf, sizeof(buf) - 1, &line_start);
         if (count <= 0) {
             break;
         }

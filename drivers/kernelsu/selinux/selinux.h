@@ -5,10 +5,6 @@
 #include <linux/version.h>
 #include <linux/cred.h>
 
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 10, 0)) || defined(KSU_COMPAT_HAS_SELINUX_STATE)
-#define KSU_COMPAT_USE_SELINUX_STATE
-#endif
-
 #define KERNEL_SU_DOMAIN "ksu"
 #define KERNEL_SU_FILE "ksu_file"
 
@@ -37,8 +33,6 @@ bool is_init(const struct cred *cred);
 bool is_adbd(const struct cred *cred);
 
 void apply_kernelsu_rules();
-
-void ksu_selinux_init(void);
 
 int handle_sepolicy(void __user *user_data, u64 data_len);
 
