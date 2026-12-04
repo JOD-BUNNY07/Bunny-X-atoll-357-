@@ -210,7 +210,7 @@ KSU_RELEASE_VER  := $(shell $(CURL_BIN) -s "$(RELEASE_API_BASE)/releases/latest"
 RELEASE_COMMITS  := $(shell $(CURL_BIN) -s -D - -o /dev/null "$(RELEASE_API_BASE)/commits?sha=$(REPO_BRANCH)&limit=1" 2>/dev/null | tr -d '\r' | sed -n 's/^[Xx]-[Tt]otal-[Cc]ount:[[:space:]]*\([0-9]*\).*/\1/p')
 LOCAL_COUNT     := 4423
 KSU_VERSION     := 35419
-VERSION_TAG     := v1.0.1
+VERSION_TAG     := 1.0.1
 KSU_VERSION_FULL := v$(VERSION_TAG)-$(call git_short_sha)@$(call git_branch)
 $(info -- $(REPO_NAME) version: $(KSU_VERSION) [$(KSU_VERSION_FULL)])
 
@@ -281,6 +281,9 @@ endif
 ifeq ($(shell grep -q "ksu_handle_input_handle_event" $(srctree)/drivers/input/input.c 2>/dev/null; echo $$?),0)
 $(info -- ksu_handle_input_handle_event found)
 endif
+
+# Hook mode - KazeSU v1.0.1 uses inline syscall table hooking
+$(info -- Hook mode: Inline (syscall table hook))
 
 # SUSFS sub-options
 ifeq ($(CONFIG_KSU_SUSFS), y)
