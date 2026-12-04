@@ -261,23 +261,34 @@ else
 $(info -- KPM is disabled)
 endif
 
-# SUSFS status
+$(info -- SUSFS_VERSION: v2.4.0)
+$(info -- KazeSU: using SuSFS Inline hook)
+$(info -- You are using SUSFS, if you face any issues, please MAKE SURE you are using LATEST SUSFS KERNEL SIDE before submit issue.)
+
+# Hook detection
+ifeq ($(shell grep -q "ksu_handle_execveat" $(srctree)/fs/exec.c 2>/dev/null; echo $$?),0)
+$(info -- ksu_handle_execveat found)
+endif
+ifeq ($(shell grep -q "ksu_handle_faccessat" $(srctree)/fs/open.c 2>/dev/null; echo $$?),0)
+$(info -- ksu_handle_faccessat found)
+endif
+ifeq ($(shell grep -q "ksu_handle_sys_reboot" $(srctree)/kernel/reboot.c 2>/dev/null; echo $$?),0)
+$(info -- ksu_handle_sys_reboot found)
+endif
+ifeq ($(shell grep -q "ksu_handle_stat" $(srctree)/fs/stat.c 2>/dev/null; echo $$?),0)
+$(info -- ksu_handle_stat found)
+endif
+ifeq ($(shell grep -q "ksu_handle_input_handle_event" $(srctree)/drivers/input/input.c 2>/dev/null; echo $$?),0)
+$(info -- ksu_handle_input_handle_event found)
+endif
+
+# SUSFS sub-options
 ifeq ($(CONFIG_KSU_SUSFS), y)
-$(info -- SUSFS: enabled (v2.4.0 Non-GKI))
 $(info --   SUS_PATH: $(CONFIG_KSU_SUSFS_SUS_PATH))
 $(info --   SUS_MOUNT: $(CONFIG_KSU_SUSFS_SUS_MOUNT))
 $(info --   SUS_KSTAT: $(CONFIG_KSU_SUSFS_SUS_KSTAT))
 $(info --   SUS_MAP: $(CONFIG_KSU_SUSFS_SUS_MAP))
 $(info --   OPEN_REDIRECT: $(CONFIG_KSU_SUSFS_OPEN_REDIRECT))
-else
-$(info -- SUSFS: disabled)
-endif
-
-# Hook mode
-ifeq ($(CONFIG_KSU_MANUAL_HOOK), y)
-$(info -- Hook mode: Inline (syscall table hook))
-else
-$(info -- Hook mode: syscall table hook)
 endif
 
 KSU_NEW_DCACHE_FLUSH := $(shell grep -q __flush_dcache_area $(srctree)/arch/arm64/include/asm/cacheflush.h ; echo $$?)
