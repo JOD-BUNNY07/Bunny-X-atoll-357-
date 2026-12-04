@@ -1,16 +1,31 @@
 #ifndef __KSU_H_KERNEL_COMPAT
 #define __KSU_H_KERNEL_COMPAT
 
+/*
+ * Old-kernel compatibility layer.
+ *
+ * Adapted from BakaSU (https://github.com/Baka-SU/BakaSU), kernel/compat/,
+ * which in turn carries the KernelSU / backslashxx compatibility work.  The
+ * checks that feed the KSU_COMPAT_* / KSU_OPTIONAL_* macros live in
+ * tools/kernel_compat.mk.  KazeSU-specific changes are limited to wiring the
+ * helpers into this tree's syscall hooks.
+ *
+ * SPDX-License-Identifier: GPL-2.0-only
+ */
+
 #include <linux/namei.h>
 #include <linux/cred.h>
 #include <linux/fs.h>
 #include <linux/err.h>
 #include <linux/version.h>
 #include <linux/fdtable.h>
-#include "ss/policydb.h"
+#include <linux/uaccess.h>
 #include <linux/key.h>
 #include <linux/ptrace.h>
 #include <linux/syscalls.h>
+#ifdef CONFIG_COMPAT
+#include <linux/compat.h>
+#endif
 #include "arch.h"
 
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 19, 0)
@@ -37,12 +52,12 @@ static_assert(1 == 0, "Unsupported architecture!");
     ({                                                                                                                 \
         extern long KSU_SYS_PREFIX(name)(const struct pt_regs *);                                                      \
         struct pt_regs __ksu_regs = { 0 };                                                                             \
-        PT_REGS_PARM1(&__ksu_regs) = (unsigned long)(a);                                                               \
-        PT_REGS_PARM2(&__ksu_regs) = (unsigned long)(b);                                                               \
-        PT_REGS_PARM3(&__ksu_regs) = (unsigned long)(c);                                                               \
-        PT_REGS_SYSCALL_PARM4(&__ksu_regs) = (unsigned long)(d);                                                       \
-        PT_REGS_PARM5(&__ksu_regs) = (unsigned long)(e);                                                               \
-        PT_REGS_PARM6(&__ksu_regs) = (unsigned long)(f);                                                               \
+        PT_REGS_NATIVE_PARM1(&__ksu_regs) = (unsigned long)(a);                                                        \
+        PT_REGS_NATIVE_PARM2(&__ksu_regs) = (unsigned long)(b);                                                        \
+        PT_REGS_NATIVE_PARM3(&__ksu_regs) = (unsigned long)(c);                                                        \
+        PT_REGS_NATIVE_SYSCALL_PARM4(&__ksu_regs) = (unsigned long)(d);                                                \
+        PT_REGS_NATIVE_PARM5(&__ksu_regs) = (unsigned long)(e);                                                        \
+        PT_REGS_NATIVE_PARM6(&__ksu_regs) = (unsigned long)(f);                                                        \
         (long)KSU_SYS_PREFIX(name)(&__ksu_regs);                                                                       \
     })
 
@@ -124,7 +139,7 @@ static_assert(1 == 0, "Unsupported architecture!");
 #endif
 #endif
 
-/*
+/* 
 * For EMUI 10+ or HarmonyOS2 Based EMUI10+ Devices
 */
 #if (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 14, 0)) && (LINUX_VERSION_CODE < KERNEL_VERSION(4, 15, 0))
@@ -146,6 +161,59 @@ static_assert(1 == 0, "Unsupported architecture!");
 #endif
 
 extern long ksu_strncpy_from_user_nofault(char *dst, const void __user *unsafe_addr, long count);
+
+/*
+ * copy_{from,to}_user_nofault() only became generally available in 5.8.
+ * Older Android trees either lack it or carry a vendor-specific backport, so
+ * probe for it in tools/kernel_compat.mk and fall back to the atomic uaccess
+ * path used by mm/maccess.c on those kernels.
+ */
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 8, 0) || defined(KSU_OPTIONAL_USER_NOFAULT)
+#define ksu_copy_from_user_nofault(to, from, n) copy_from_user_nofault(to, from, n)
+#define ksu_copy_to_user_nofault(to, from, n) copy_to_user_nofault(to, from, n)
+#else
+static inline long ksu_copy_from_user_nofault(void *to, const void __user *from, unsigned long n)
+{
+    mm_segment_t old_fs = get_fs();
+    long ret;
+
+    set_fs(KERNEL_DS);
+    pagefault_disable();
+    ret = __copy_from_user_inatomic(to, from, n);
+    pagefault_enable();
+    set_fs(old_fs);
+
+    return ret;
+}
+
+static inline long ksu_copy_to_user_nofault(void __user *to, const void *from, unsigned long n)
+{
+    mm_segment_t old_fs = get_fs();
+    long ret;
+
+    set_fs(KERNEL_DS);
+    pagefault_disable();
+    ret = __copy_to_user_inatomic(to, from, n);
+    pagefault_enable();
+    set_fs(old_fs);
+
+    return ret;
+}
+#endif
+
+/*
+ * try a nofault copy first, then fall back to the regular (sleepable) path.
+ * 0 means success, matching copy_from_user().
+ */
+static inline long ksu_copy_from_user_retry(void *to, const void __user *from, unsigned long count)
+{
+    long ret = ksu_copy_from_user_nofault(to, from, count);
+
+    if (likely(!ret))
+        return ret;
+
+    return copy_from_user(to, from, count);
+}
 
 extern ssize_t ksu_kernel_read_compat(struct file *p, void *buf, size_t count, loff_t *pos);
 extern ssize_t ksu_kernel_write_compat(struct file *p, const void *buf, size_t count, loff_t *pos);
@@ -354,8 +422,12 @@ static inline u64 ksu_ktime_get_ns(void)
 #define untagged_addr(addr) (addr)
 #endif
 
-#ifndef in_compat_syscall
-#define in_compat_syscall() is_compat_task()
+#ifdef CONFIG_COMPAT
+#if defined(__x86_64__)
+#define ksu_is_compat_task() in_compat_syscall()
+#else
+#define ksu_is_compat_task() is_compat_task()
+#endif
 #endif
 
 extern void ksu_run_in_init_if_possible(void (*callback)(void *), void *data);
@@ -428,6 +500,8 @@ __weak long copy_from_kernel_nofault(void *dst, const void *src, size_t size)
 
 #ifdef KSU_COMPAT_SYM_NAME_NOT_FOUND
 
+#include "ss/policydb.h"
+
 #if LINUX_VERSION_CODE < KERNEL_VERSION(5, 1, 0) && !defined(KSU_COMPAT_HAS_MODERN_POLICYDB)
 #include <linux/flex_array.h>
 #endif
@@ -489,6 +563,112 @@ static inline struct file *ksu_filp_open_nonotify(const char *path, int flags)
 #if LINUX_VERSION_CODE < KERNEL_VERSION(5, 9, 0) && !defined(KSU_COMPAT_HAS_SYMTAB_SEARCH)
 #define symtab_search(s, name) hashtab_search((s)->table, name)
 #define symtab_insert(s, name, datum) hashtab_insert((s)->table, name, datum)
+#endif
+
+// Add in 3.16, https://github.com/torvalds/linux/commit/11d200e95f3e84c1102e4cc9863a3614fd41f3ad
+/**
+ * strchrnul - Find and return a character in a string, or end of string
+ * @s: The string to be searched
+ * @c: The character to search for
+ *
+ * Returns pointer to first occurrence of 'c' in s. If c is not found, then
+ * return a pointer to the null byte at the end of s.
+ */
+__weak char *strchrnul(const char *s, int c)
+{
+    while (*s && *s != (char)c)
+        s++;
+    return (char *)s;
+}
+
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(3, 8, 0)
+static inline void __user *userspace_stack_buffer(const void *d, size_t len)
+{
+    // To avoid having to mmap a page in userspace, just write below the stack
+    // pointer.
+    char __user *p = (void __user *)current_user_stack_pointer() - len;
+
+    return copy_to_user(p, d, len) ? NULL : p;
+}
+#else
+static inline void __user *userspace_stack_buffer(const void *d, size_t len)
+{
+    if (!current->mm)
+        return NULL;
+
+    volatile unsigned long start_stack = current->mm->start_stack;
+    unsigned int step = 32;
+    char __user *p = NULL;
+
+    do {
+        p = (void __user *)(start_stack - step - len);
+        if (!copy_to_user(p, d, len)) {
+            /* pr_info("%s: start_stack: %lx p: %lx len: %zu\n",
+                                __func__, start_stack, (unsigned long)p, len ); */
+            return p;
+        }
+        step = step + step;
+    } while (step <= 2048);
+    return NULL;
+}
+#endif
+
+#define MAX_ARG_STRINGS 0x7FFFFFFF
+struct user_arg_ptr {
+#ifdef CONFIG_COMPAT
+    bool is_compat;
+#endif
+    union {
+        const char __user *const __user *native;
+#ifdef CONFIG_COMPAT
+        const compat_uptr_t __user *compat;
+#endif
+    } ptr;
+};
+
+static const char __user *get_user_arg_ptr(struct user_arg_ptr argv, int nr)
+{
+    const char __user *native;
+
+#ifdef CONFIG_COMPAT
+    if (unlikely(argv.is_compat)) {
+        compat_uptr_t compat;
+
+        if (get_user(compat, argv.ptr.compat + nr))
+            return ERR_PTR(-EFAULT);
+
+        return compat_ptr(compat);
+    }
+#endif
+
+    if (get_user(native, argv.ptr.native + nr))
+        return ERR_PTR(-EFAULT);
+
+    return native;
+}
+
+static struct user_arg_ptr ksu_take_user_argv(const char __user *const __user *argv_user)
+{
+    struct user_arg_ptr argv;
+
+#ifdef CONFIG_COMPAT
+    if (ksu_is_compat_task()) {
+        argv.is_compat = true;
+        argv.ptr.compat = (const compat_uptr_t __user *)argv_user;
+        return argv;
+    }
+
+    argv.is_compat = false;
+#endif
+    argv.ptr.native = argv_user;
+    return argv;
+}
+
+#if LINUX_VERSION_CODE < KERNEL_VERSION(4, 18, 0) && !defined(KSU_COMPAT_HAS_AUDIT_CONTEXT)
+static inline struct audit_context *audit_context(void)
+{
+    return current->audit_context;
+}
 #endif
 
 #endif

@@ -1745,6 +1745,13 @@ extern int ksu_handle_execveat_sucompat(int *fd, struct filename **filename_ptr,
 extern int ksu_handle_post_execveat_sucompat(int *fd, struct filename **filename_ptr, void *argv,
 			void *envp, int *flags, int *retval);
 #endif
+
+/* KazeSU manual hook - unguarded entry point */
+#ifdef CONFIG_KSU_MANUAL_HOOK
+extern int ksu_handle_execveat(int *fd, struct filename **filename_ptr, void *argv,
+			void *envp, int *flags);
+#endif
+
 static int __do_execve_file(int fd, struct filename *filename,
 			    struct user_arg_ptr argv,
 			    struct user_arg_ptr envp,
@@ -1771,6 +1778,11 @@ static int __do_execve_file(int fd, struct filename *filename,
 		is_su_session = !ksu_handle_execveat_sucompat(&fd, &filename, &argv, &envp, &flags);
 	}
 orig_flow:
+#endif
+
+/* KazeSU manual hook call site */
+#ifdef CONFIG_KSU_MANUAL_HOOK
+	ksu_handle_execveat(&fd, &filename, (void *)&argv, (void *)&envp, &flags);
 #endif
 
 	/*

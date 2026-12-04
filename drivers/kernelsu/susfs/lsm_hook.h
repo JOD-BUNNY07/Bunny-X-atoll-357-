@@ -46,11 +46,8 @@ struct ksu_lsm_hook {
 
 #define KSU_LSM_HOOK_INIT(member, target_symbol, replacement_fn, off)                                                  \
     {                                                                                                                  \
-        .head_name = #member,                                                                                          \
-        .target_name = target_symbol,                                                                                  \
-        .head_offset = offsetof(KSU_LSM_HOOK_HEADS_TYPE, member),                                                      \
-        .hook_offset = offsetof(struct security_hook_list, hook.member),                                               \
-        .replacement = (void *)(replacement_fn),                                                                       \
+        .head_name = #member, .target_name = target_symbol, .head_offset = offsetof(KSU_LSM_HOOK_HEADS_TYPE, member),  \
+        .hook_offset = offsetof(struct security_hook_list, hook.member), .replacement = (void *)(replacement_fn),      \
         .offset = off,                                                                                                 \
     }
 
@@ -63,13 +60,11 @@ struct ksu_lsm_hook {
  * where each member is `struct lsm_static_call <member>[MAX_LSM_COUNT]`, so the offset
  * names the first slot of that hook's array and is only the fallback of the identity
  * scan) - which is why one macro serves both dispatch types. */
-#define KSU_LSM_HOOK_INSERT(member, replacement_fn)                                                                    \
-    {                                                                                                                  \
-        .head_name = #member,                                                                                          \
-        .head_offset = offsetof(KSU_LSM_HOOK_HEADS_TYPE, member),                                                      \
-        .hook_offset = offsetof(struct security_hook_list, hook.member),                                               \
-        .replacement = (void *)(replacement_fn),                                                                       \
-        .insert = true,                                                                                                \
+#define KSU_LSM_HOOK_INSERT(member, replacement_fn)                                          \
+    {                                                                                        \
+        .head_name = #member, .head_offset = offsetof(KSU_LSM_HOOK_HEADS_TYPE, member),       \
+        .hook_offset = offsetof(struct security_hook_list, hook.member),                      \
+        .replacement = (void *)(replacement_fn), .insert = true,                              \
     }
 
 /* Runtime patching of existing LSM hook slots (workaround for out-of-tree modules; the normal
@@ -83,5 +78,10 @@ void ksu_unregister_lsm_hook(struct ksu_lsm_hook *hook);
 
 void ksu_lsm_hook_init(void);
 void ksu_lsm_hook_exit(void);
+
+/* Whether the table hook insertion walks (security_hook_heads below 6.12, static_calls_table
+ * from 6.12) is resolvable on this kernel.  The layer table makes lsm_hook fatal: without it no
+ * sus_path/LSM layer can be inserted, so the module would load but apply nothing. */
+bool ksu_lsm_hook_ready(void);
 
 #endif

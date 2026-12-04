@@ -1,3 +1,13 @@
+/*
+ * Old-kernel compatibility helpers.
+ *
+ * Adapted from BakaSU (https://github.com/Baka-SU/BakaSU), kernel/compat/,
+ * which carries the KernelSU / backslashxx compatibility work.  Keep this
+ * file in sync with kernel_compat.h and tools/kernel_compat.mk.
+ *
+ * SPDX-License-Identifier: GPL-2.0-only
+ */
+
 #include <linux/version.h>
 #include <linux/fs.h>
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 11, 0)
@@ -142,6 +152,10 @@ void *ksu_compat_kvrealloc(const void *p, size_t oldsize, size_t newsize, gfp_t 
     kvfree(p);
     return newp;
 }
+#endif
+
+#if LINUX_VERSION_CODE < KERNEL_VERSION(4, 3, 0) && defined(CONFIG_KSU_SUSFS)
+#error SUSFS is only support in kernel 4.3+
 #endif
 
 // https://github.com/torvalds/linux/commit/e73f8959af0439d114847eab5a8a5ce48f1217c4

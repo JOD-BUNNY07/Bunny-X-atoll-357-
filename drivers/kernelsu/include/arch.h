@@ -6,6 +6,9 @@
 #if defined(__aarch64__)
 
 #define __PT_PARM1_REG regs[0]
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(7, 3, 0)
+#define __PT_SYSCALL_PARM1_REG orig_x0
+#endif
 #define __PT_PARM2_REG regs[1]
 #define __PT_PARM3_REG regs[2]
 #define __PT_SYSCALL_PARM4_REG regs[3]
@@ -23,7 +26,6 @@
 #define REBOOT_SYMBOL "__arm64_sys_reboot"
 #define SYS_READ_SYMBOL "__arm64_sys_read"
 #define SYS_EXECVE_SYMBOL "__arm64_sys_execve"
-#define SYS_SETNS_SYMBOL __arm64_sys_setns
 // https://cs.android.com/android/kernel/superproject/+/common-android-mainline:common/scripts/syscalltbl.sh;l=57;drc=9142be9e6443fd641ca37f820efe00d9cd890eb1
 // https://cs.android.com/android/kernel/superproject/+/common-android-mainline:common/scripts/syscall.tbl;l=104;drc=b36d4b6aa88ef039647228b98c59a875e92f8c8e
 #define SYS_FSTAT_SYMBOL "__arm64_sys_newfstat"
@@ -31,7 +33,6 @@
 #define REBOOT_SYMBOL "sys_reboot"
 #define SYS_READ_SYMBOL "sys_read"
 #define SYS_EXECVE_SYMBOL "sys_execve"
-#define SYS_SETNS_SYMBOL sys_setns
 #define SYS_FSTAT_SYMBOL "compat_sys_newfstat"
 #endif
 
@@ -56,15 +57,13 @@
 #define REBOOT_SYMBOL "__x64_sys_reboot"
 #define SYS_READ_SYMBOL "__x64_sys_read"
 #define SYS_EXECVE_SYMBOL "__x64_sys_execve"
-#define SYS_SETNS_SYMBOL __x64_sys_setns
 #define SYS_FSTAT_SYMBOL "__x64_sys_newfstat"
 #else
 #define REBOOT_SYMBOL "sys_reboot"
 #define SYS_READ_SYMBOL "sys_read"
 #define SYS_EXECVE_SYMBOL "sys_execve"
-#define SYS_SETNS_SYMBOL sys_setns
+#define SYS_FSTAT_SYMBOL "compat_sys_newfstat"
 #endif
-
 #elif defined(__riscv)
 
 #define __PT_PARM1_REG a0
@@ -88,9 +87,7 @@
 #define SYS_FSTAT_SYMBOL "__riscv_sys_newfstat"
 
 #else
-#if defined(CONFIG_KSU_TRACEPOINT_HOOK) || defined(CONFIG_KSU_TAMPER_SYSCALL_TABLE)
 #error "Unsupported arch"
-#endif
 #endif
 
 /* allow some architecutres to override `struct pt_regs` */
@@ -119,10 +116,20 @@
 #define PT_REGS_IP(x) (__PT_REGS_CAST(x)->__PT_IP_REG)
 #define PT_REGS_ORIG_SYSCALL(x) (__PT_REGS_CAST(x)->__PT_ORIG_SYSCALL_REG)
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 16, 0)
+/*
+ * "native" aliases used by the old-kernel compat layer (compat/kernel_compat.h).
+ * KazeSU does not yet decode 32-bit compat syscall frames on arm64, so these
+ * are the plain native slots; keeping the aliases lets the BakaSU-derived
+ * ksyscall()/arch helpers compile unchanged.
+ */
+#define PT_REGS_NATIVE_PARM1(x) PT_REGS_PARM1(x)
+#define PT_REGS_NATIVE_SYSCALL_PARM1(x) PT_REGS_SYSCALL_PARM1(x)
+#define PT_REGS_NATIVE_PARM2(x) PT_REGS_PARM2(x)
+#define PT_REGS_NATIVE_PARM3(x) PT_REGS_PARM3(x)
+#define PT_REGS_NATIVE_SYSCALL_PARM4(x) PT_REGS_SYSCALL_PARM4(x)
+#define PT_REGS_NATIVE_PARM5(x) PT_REGS_PARM5(x)
+#define PT_REGS_NATIVE_PARM6(x) PT_REGS_PARM6(x)
+
 #define PT_REAL_REGS(regs) ((struct pt_regs *)PT_REGS_PARM1(regs))
-#else
-#define PT_REAL_REGS(regs) ((regs))
-#endif
 
 #endif

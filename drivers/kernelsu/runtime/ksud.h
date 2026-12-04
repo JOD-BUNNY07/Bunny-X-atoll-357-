@@ -1,33 +1,32 @@
 #ifndef __KSU_H_KSUD
 #define __KSU_H_KSUD
 
-#include <linux/compat.h>
 #include <asm/syscall.h>
+#include <linux/fs.h>
+#include <linux/stat.h>
+#include <linux/types.h>
 
 #define KSUD_PATH "/data/adb/ksud"
 
-void ksu_ksud_init(void);
-void ksu_ksud_exit(void);
+struct user_arg_ptr;
 
-#define MAX_ARG_STRINGS 0x7FFFFFFF
-struct user_arg_ptr {
-#ifdef CONFIG_COMPAT
-    bool is_compat;
-#endif
-    union {
-        const char __user *const __user *native;
-#ifdef CONFIG_COMPAT
-        const compat_uptr_t __user *compat;
-#endif
-    } ptr;
-};
+void ksu_ksud_init();
+void ksu_ksud_exit();
 
-void ksu_handle_execveat_ksud(const char *filename, struct user_arg_ptr *argv, struct user_arg_ptr *envp, int *flags);
-void ksu_stop_ksud_execve_hook(void);
-#if defined(CONFIG_KSU_TRACEPOINT_HOOK) || defined(CONFIG_KSU_TAMPER_SYSCALL_TABLE)
 void ksu_execve_hook_ksud(const struct pt_regs *regs);
 void ksu_execveat_hook_ksud(const struct pt_regs *regs);
-#endif
+void ksu_handle_execveat_ksud(const char *path, struct user_arg_ptr *argv);
 void ksu_stop_input_hook_runtime(void);
+
+int ksu_handle_sys_read(unsigned int fd, char __user **buf_ptr, size_t *count_ptr);
+int ksu_handle_input_handle_event(unsigned int *type, unsigned int *code, int *value);
+void ksu_handle_initrc(struct file *file);
+
+#ifdef CONFIG_KSU_MANUAL_HOOK
+void ksu_handle_newfstat_ret(unsigned int *fd, struct stat __user **statbuf_ptr);
+#if defined(__ARCH_WANT_STAT64) || defined(__ARCH_WANT_COMPAT_STAT64)
+void ksu_handle_fstat64_ret(unsigned long *fd, struct stat64 __user **statbuf_ptr);
+#endif
+#endif
 
 #endif
