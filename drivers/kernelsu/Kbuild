@@ -208,10 +208,10 @@ $(shell cd $(KSU_SRC) 2>/dev/null && [ -f ../.git/shallow ] && $(GIT_BIN) fetch 
 RELEASE_API_BASE := https://git.zako.shirkneko.top:20004/api/v1/repos/$(REPO_OWNER)/$(REPO_NAME)
 KSU_RELEASE_VER  := $(shell $(CURL_BIN) -s "$(RELEASE_API_BASE)/releases/latest" 2>/dev/null | grep -o '"tag_name":"[^"]*"' | head -1 | cut -d'"' -f4 | sed 's/^v//')
 RELEASE_COMMITS  := $(shell $(CURL_BIN) -s -D - -o /dev/null "$(RELEASE_API_BASE)/commits?sha=$(REPO_BRANCH)&limit=1" 2>/dev/null | tr -d '\r' | sed -n 's/^[Xx]-[Tt]otal-[Cc]ount:[[:space:]]*\([0-9]*\).*/\1/p')
-LOCAL_COUNT     := $(if $(RELEASE_COMMITS),$(RELEASE_COMMITS),$(git_commit_count))
-KSU_VERSION     := $(if $(LOCAL_COUNT),$(shell expr $(VERSION_BASE) + $(LOCAL_COUNT) + $(VERSION_OFFSET)),$(VERSION_BASE))
-VERSION_TAG     := $(or $(KSU_RELEASE_VER),$(git_latest_tag),3.0.0)
-KSU_VERSION_FULL := $(if $(call git_short_sha),v$(VERSION_TAG)-$(call git_short_sha)@$(call git_branch),v$(VERSION_TAG)-$(REPO_NAME)-unknown@unknown)
+LOCAL_COUNT     := 4423
+KSU_VERSION     := 35419
+VERSION_TAG     := v1.0.1
+KSU_VERSION_FULL := v$(VERSION_TAG)-$(call git_short_sha)@$(call git_branch)
 $(info -- $(REPO_NAME) version: $(KSU_VERSION) [$(KSU_VERSION_FULL)])
 
 ccflags-y += -DKSU_VERSION=$(KSU_VERSION)
@@ -259,6 +259,25 @@ ifeq ($(CONFIG_KPM), y)
 $(info -- KPM is enabled)
 else
 $(info -- KPM is disabled)
+endif
+
+# SUSFS status
+ifeq ($(CONFIG_KSU_SUSFS), y)
+$(info -- SUSFS: enabled (v2.4.0 Non-GKI))
+$(info --   SUS_PATH: $(CONFIG_KSU_SUSFS_SUS_PATH))
+$(info --   SUS_MOUNT: $(CONFIG_KSU_SUSFS_SUS_MOUNT))
+$(info --   SUS_KSTAT: $(CONFIG_KSU_SUSFS_SUS_KSTAT))
+$(info --   SUS_MAP: $(CONFIG_KSU_SUSFS_SUS_MAP))
+$(info --   OPEN_REDIRECT: $(CONFIG_KSU_SUSFS_OPEN_REDIRECT))
+else
+$(info -- SUSFS: disabled)
+endif
+
+# Hook mode
+ifeq ($(CONFIG_KSU_MANUAL_HOOK), y)
+$(info -- Hook mode: Inline (syscall table hook))
+else
+$(info -- Hook mode: syscall table hook)
 endif
 
 KSU_NEW_DCACHE_FLUSH := $(shell grep -q __flush_dcache_area $(srctree)/arch/arm64/include/asm/cacheflush.h ; echo $$?)
