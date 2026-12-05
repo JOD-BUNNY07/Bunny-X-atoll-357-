@@ -210,8 +210,8 @@ KSU_RELEASE_VER  := $(shell $(CURL_BIN) -s "$(RELEASE_API_BASE)/releases/latest"
 RELEASE_COMMITS  := $(shell $(CURL_BIN) -s -D - -o /dev/null "$(RELEASE_API_BASE)/commits?sha=$(REPO_BRANCH)&limit=1" 2>/dev/null | tr -d '\r' | sed -n 's/^[Xx]-[Tt]otal-[Cc]ount:[[:space:]]*\([0-9]*\).*/\1/p')
 LOCAL_COUNT     := 4423
 KSU_VERSION     := 35419
-VERSION_TAG     := 1.0.1
-KSU_VERSION_FULL := v$(VERSION_TAG)-$(call git_short_sha)@$(call git_branch)
+VERSION_TAG     := v1.0.1
+KSU_VERSION_FULL := $(VERSION_TAG)-$(call git_short_sha)@$(call git_branch)
 $(info -- $(REPO_NAME) version: $(KSU_VERSION) [$(KSU_VERSION_FULL)])
 
 ccflags-y += -DKSU_VERSION=$(KSU_VERSION)
@@ -261,7 +261,15 @@ else
 $(info -- KPM is disabled)
 endif
 
-$(info -- SUSFS_VERSION: v2.4.0)
+ifeq ($(shell test -e $(srctree)/fs/susfs.c; echo $$?),0)
+    $(eval SUSFS_VERSION=$(shell cat $(srctree)/include/linux/susfs.h | grep -E '^#define SUSFS_VERSION' | cut -d' ' -f3 | sed 's/"//g'))
+    $(info )
+    $(info -- SUSFS_VERSION: $(SUSFS_VERSION))
+else
+    $(info -- You have not integrated susfs in your kernel yet.)
+    $(info -- Read: https://gitlab.com/simonpunk/susfs4ksu)
+    $(error You should integrate susfs in your kernel.)
+endif
 $(info -- KazeSU: using SuSFS Inline hook)
 $(info -- You are using SUSFS, if you face any issues, please MAKE SURE you are using LATEST SUSFS KERNEL SIDE before submit issue.)
 
