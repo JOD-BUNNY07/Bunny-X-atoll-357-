@@ -296,9 +296,6 @@ ifeq ($(shell grep -q "ksu_handle_input_handle_event" $(srctree)/drivers/input/i
 $(info -- KazeSU/susfs_inline: ksu_handle_input_handle_event found)
 endif
 
-# Hook mode - KazeSU v1.0.1 uses inline syscall table hooking
-$(info -- Hook mode: Inline (syscall table hook))
-
 # SUSFS sub-options (show y/n for all)
 ifeq ($(CONFIG_KSU_SUSFS), y)
 $(info --   SUS_PATH: $(if $(filter y,$(CONFIG_KSU_SUSFS_SUS_PATH)),y,n))
