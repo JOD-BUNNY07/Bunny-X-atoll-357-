@@ -61,7 +61,7 @@ extern int __weak ksu_handle_sys_reboot(int magic1, int magic2, unsigned int cmd
 
 /* Default: sys_read hook no-op (no KernelSU/KazeSU backend) */
 extern int __weak ksu_handle_sys_read(unsigned int fd,
-			       char __user **buf_ptr, size_t *count_ptr);
+				char __user **buf_ptr, size_t *count_ptr);
 
 /* Default: SUSFS SIDs disabled */
 extern struct static_key __weak susfs_ksu_sid;

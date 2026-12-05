@@ -136,7 +136,8 @@ int __weak ksu_handle_sys_reboot(int magic1, int magic2, unsigned int cmd,
 
 /* Default: sys_read hook no-op (no KernelSU/KazeSU backend) */
 int __weak ksu_handle_sys_read(unsigned int fd,
-			       const char __user *buf, size_t *count)
+			       char __user **buf_ptr,
+			       size_t *count_ptr)
 {
 	return 0;
 }
