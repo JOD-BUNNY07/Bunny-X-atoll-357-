@@ -487,9 +487,22 @@ static struct file *ksu_anon_inode_create_getfile_compat(const char *name, const
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 0, 0)
     file = alloc_file_pseudo(inode, anon_inode_mnt, name, flags & (O_ACCMODE | O_NONBLOCK), fops);
 #else
-    file = alloc_file(inode, anon_inode_mnt, flags & (O_ACCMODE | O_NONBLOCK), fops);
-    if (!IS_ERR(file))
-        file->f_mapping = inode->i_mapping;
+    {
+        struct dentry *dentry = d_alloc_name(NULL, name);
+        struct path path;
+        if (!dentry) {
+            file = ERR_PTR(-ENOMEM);
+            goto err_iput;
+        }
+        path.mnt = mntget(anon_inode_mnt);
+        path.dentry = dentry;
+        file = alloc_file(&path, FMODE_READ | FMODE_WRITE, fops);
+        if (!IS_ERR(file)) {
+            d_instantiate(dentry, inode);
+        } else {
+            dput(dentry);
+        }
+    }
 #endif
     if (IS_ERR(file))
         goto err_iput;
