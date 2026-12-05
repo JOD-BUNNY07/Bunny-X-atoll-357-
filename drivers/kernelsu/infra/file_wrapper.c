@@ -496,10 +496,9 @@ static struct file *ksu_anon_inode_create_getfile_compat(const char *name, const
         }
         path.mnt = mntget(anon_inode_mnt);
         path.dentry = dentry;
+        d_instantiate(dentry, inode);
         file = alloc_file(&path, FMODE_READ | FMODE_WRITE, fops);
-        if (!IS_ERR(file)) {
-            d_instantiate(dentry, inode);
-        } else {
+        if (IS_ERR(file)) {
             dput(dentry);
         }
     }
