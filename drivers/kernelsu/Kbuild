@@ -265,21 +265,27 @@ $(info -- SUSFS_VERSION: v2.4.0)
 $(info -- KazeSU: using SuSFS Inline hook)
 $(info -- You are using SUSFS, if you face any issues, please MAKE SURE you are using LATEST SUSFS KERNEL SIDE before submit issue.)
 
-# Hook detection
+# Hook detection - 7 inline hooks (matching OriginSU format)
+ifeq ($(shell grep -q "ksu_handle_setresuid" $(srctree)/kernel/sys.c 2>/dev/null; echo $$?),0)
+$(info -- KazeSU/susfs_inline: ksu_handle_setresuid found)
+endif
 ifeq ($(shell grep -q "ksu_handle_execveat" $(srctree)/fs/exec.c 2>/dev/null; echo $$?),0)
-$(info -- ksu_handle_execveat found)
+$(info -- KazeSU/susfs_inline: ksu_handle_execveat found)
 endif
 ifeq ($(shell grep -q "ksu_handle_faccessat" $(srctree)/fs/open.c 2>/dev/null; echo $$?),0)
-$(info -- ksu_handle_faccessat found)
+$(info -- KazeSU/susfs_inline: ksu_handle_faccessat found)
 endif
-ifeq ($(shell grep -q "ksu_handle_sys_reboot" $(srctree)/kernel/reboot.c 2>/dev/null; echo $$?),0)
-$(info -- ksu_handle_sys_reboot found)
+ifeq ($(shell grep -q "ksu_handle_sys_read" $(srctree)/fs/read_write.c 2>/dev/null; echo $$?),0)
+$(info -- KazeSU/susfs_inline: ksu_handle_sys_read found)
 endif
 ifeq ($(shell grep -q "ksu_handle_stat" $(srctree)/fs/stat.c 2>/dev/null; echo $$?),0)
-$(info -- ksu_handle_stat found)
+$(info -- KazeSU/susfs_inline: ksu_handle_stat found)
+endif
+ifeq ($(shell grep -q "ksu_handle_sys_reboot" $(srctree)/kernel/reboot.c 2>/dev/null; echo $$?),0)
+$(info -- KazeSU/susfs_inline: ksu_handle_sys_reboot found)
 endif
 ifeq ($(shell grep -q "ksu_handle_input_handle_event" $(srctree)/drivers/input/input.c 2>/dev/null; echo $$?),0)
-$(info -- ksu_handle_input_handle_event found)
+$(info -- KazeSU/susfs_inline: ksu_handle_input_handle_event found)
 endif
 
 # Hook mode - KazeSU v1.0.1 uses inline syscall table hooking
