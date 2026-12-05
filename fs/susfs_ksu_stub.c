@@ -133,3 +133,17 @@ int __weak ksu_handle_sys_reboot(int magic1, int magic2, unsigned int cmd,
 {
 	return 0;
 }
+
+/* Default: sys_read hook no-op (no KernelSU/KazeSU backend) */
+int __weak ksu_handle_sys_read(unsigned int fd,
+			       const char __user *buf, size_t *count)
+{
+	return 0;
+}
+
+/* Default: SUSFS SIDs disabled */
+struct static_key __weak susfs_ksu_sid;
+struct static_key __weak susfs_priv_app_sid;
+
+/* Default: init rc hook disabled */
+struct static_key __weak ksu_is_init_rc_hook_enabled;

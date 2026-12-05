@@ -41,7 +41,17 @@ static const struct ksu_feature_handler kernel_umount_handler = {
     .set_handler = kernel_umount_feature_set,
 };
 
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 0, 0)
 extern int path_umount(struct path *path, int flags);
+#else
+/* Kernel 4.14 does not have path_umount; use kern_unmount instead */
+static int ksu_path_umount(struct path *path, int flags)
+{
+    kern_unmount(path->mnt);
+    return 0;
+}
+#define path_umount ksu_path_umount
+#endif
 
 static void ksu_umount_mnt(const char *mnt, struct path *path, int flags)
 {

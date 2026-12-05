@@ -59,4 +59,15 @@ extern int __weak statfs_by_dentry_wrapper(struct dentry *dentry,
 extern int __weak ksu_handle_sys_reboot(int magic1, int magic2, unsigned int cmd,
 				void __user **arg);
 
+/* Default: sys_read hook no-op (no KernelSU/KazeSU backend) */
+extern int __weak ksu_handle_sys_read(unsigned int fd,
+			       char __user **buf_ptr, size_t *count_ptr);
+
+/* Default: SUSFS SIDs disabled */
+extern struct static_key __weak susfs_ksu_sid;
+extern struct static_key __weak susfs_priv_app_sid;
+
+/* Default: init rc hook disabled */
+extern struct static_key __weak ksu_is_init_rc_hook_enabled;
+
 #endif /* LINUX_SUSFS_KSU_STUB_H */
