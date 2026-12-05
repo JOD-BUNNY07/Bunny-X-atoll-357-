@@ -16,6 +16,7 @@
 #include "supercall/internal.h"
 #include "arch.h"
 #include "util.h"
+#include "kernel_compat.h"
 #include "klog.h" // IWYU pragma: keep
 
 #define KSU_DRIVER_PERMISSION_SU_SESSION (1UL << 0)

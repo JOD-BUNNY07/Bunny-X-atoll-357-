@@ -22,4 +22,12 @@ static long ksu_copy_from_user_retry(void *to, const void __user *from,
     return copy_from_user(to, from, count);
 }
 
+/*
+ * TWA_RESUME was introduced in kernel 5.8 for task_work_add().
+ * Provide a fallback for kernel 4.14.
+ */
+#if LINUX_VERSION_CODE < KERNEL_VERSION(5, 8, 0) && !defined(TWA_RESUME)
+#define TWA_RESUME true
+#endif
+
 #endif
