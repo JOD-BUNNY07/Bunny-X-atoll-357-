@@ -62,7 +62,7 @@ skipped:
     pr_warn("defer track_throne failed, skipping scan\n");
 }
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 0, 0)
+#if LINUX_VERSION_CODE < KERNEL_VERSION(5, 0, 0)
 static int ksu_handle_event(struct fsnotify_group *group,
                             struct inode *inode,
                             struct fsnotify_mark *inode_mark,
@@ -76,8 +76,7 @@ static int ksu_handle_event(struct fsnotify_group *group,
     if (mask & FS_ISDIR)
         return 0;
     if (file_name[0] != 0) {
-        size_t len = 0;
-        while (file_name[len] && len < NAME_MAX) len++;
+        size_t len = strlen((const char *)file_name);
         if (len == 13 && !memcmp(file_name, "packages.list", 13)) {
             pr_info("packages.list detected: %d\n", mask);
             ksu_defer_track_throne();
@@ -102,7 +101,7 @@ static int ksu_handle_inode_event(struct fsnotify_mark *mark, u32 mask, struct i
 #endif
 
 static const struct fsnotify_ops ksu_ops = {
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 0, 0)
+#if LINUX_VERSION_CODE < KERNEL_VERSION(5, 0, 0)
     .handle_event = ksu_handle_event,
 #else
     .handle_inode_event = ksu_handle_inode_event,
@@ -120,7 +119,7 @@ static int add_mark_on_inode(struct inode *inode, u32 mask, struct fsnotify_mark
     fsnotify_init_mark(m, g);
     m->mask = mask;
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 0, 0)
+#if LINUX_VERSION_CODE < KERNEL_VERSION(5, 0, 0)
     if (fsnotify_add_mark(m, inode, NULL, 0)) {
 #else
     if (fsnotify_add_inode_mark(m, inode, 0)) {
