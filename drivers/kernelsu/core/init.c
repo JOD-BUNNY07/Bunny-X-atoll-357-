@@ -4,6 +4,7 @@
 #include <linux/module.h>
 #include <linux/rcupdate.h>
 #include <linux/sched.h>
+#include <linux/syscalls.h>
 #include <linux/version.h>
 #include <linux/workqueue.h>
 #include <linux/moduleparam.h>
@@ -287,4 +288,26 @@ MODULE_IMPORT_NS("VFS_internal_I_am_really_a_filesystem_and_am_NOT_a_driver");
 #else
 MODULE_IMPORT_NS(VFS_internal_I_am_really_a_filesystem_and_am_NOT_a_driver);
 #endif
+#endif
+
+#if defined(__aarch64__) && LINUX_VERSION_CODE < KERNEL_VERSION(5, 0, 0)
+/*
+ * Kernel 4.14 does not generate __arm64_sys_* syscall wrappers.
+ * Provide thin wrappers that extract arguments from pt_regs and
+ * call the sys_* functions directly.
+ */
+asmlinkage long __arm64_sys_close(const struct pt_regs *regs)
+{
+    return sys_close(PT_REGS_SYSCALL_PARM1(regs));
+}
+
+asmlinkage long __arm64_sys_unshare(const struct pt_regs *regs)
+{
+    return sys_unshare(PT_REGS_PARM1(regs));
+}
+
+asmlinkage long __arm64_sys_setns(const struct pt_regs *regs)
+{
+    return sys_setns(PT_REGS_PARM1(regs), PT_REGS_PARM2(regs));
+}
 #endif
