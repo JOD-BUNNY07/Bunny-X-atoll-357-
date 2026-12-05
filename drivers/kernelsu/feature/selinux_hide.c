@@ -334,7 +334,12 @@ void ksu_selinux_hide_exit()
 {
     ksu_selinux_hide_disable();
 }
+#endif /* LINUX_VERSION_CODE >= KERNEL_VERSION(5, 0, 0) */
 
+/*
+ * Stub implementations for kernel 4.14 — SELinux hide feature is not
+ * available on 4.14, so these are no-ops.
+ */
 void ksu_selinux_hide_drop_backup_if_unused()
 {
 }
@@ -346,4 +351,3 @@ void ksu_selinux_hide_handle_second_stage()
 void ksu_selinux_hide_handle_post_fs_data()
 {
 }
-#endif /* LINUX_VERSION_CODE >= KERNEL_VERSION(5, 0, 0) */

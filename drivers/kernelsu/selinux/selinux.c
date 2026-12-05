@@ -234,3 +234,15 @@ void escape_to_root_for_adb_root(void)
     }
     commit_creds(cred);
 }
+
+#if LINUX_VERSION_CODE < KERNEL_VERSION(5, 0, 0)
+/*
+ * handle_sepolicy() is defined in rules.c which is only compiled on
+ * kernels >= 5.0. Provide a stub for kernel 4.14.
+ */
+int handle_sepolicy(void __user *user_data, u64 data_len)
+{
+    pr_warn("handle_sepolicy: not supported on kernel 4.14\n");
+    return -ENOSYS;
+}
+#endif

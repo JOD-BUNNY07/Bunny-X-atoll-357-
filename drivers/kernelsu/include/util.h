@@ -43,6 +43,28 @@ static_assert(1 == 0, "Unsupported architecture!");
         (long)KSU_SYS_PREFIX(name)(&__ksu_regs);                                                                       \
     })
 
+#if defined(__aarch64__) && LINUX_VERSION_CODE < KERNEL_VERSION(5, 0, 0)
+/*
+ * Kernel 4.14 does not generate __arm64_sys_* syscall wrappers.
+ * Provide thin wrappers that extract arguments from pt_regs and
+ * call the sys_* functions directly.
+ */
+asmlinkage long __arm64_sys_close(const struct pt_regs *regs)
+{
+    return sys_close(PT_REGS_SYSCALL_PARM1(regs));
+}
+
+asmlinkage long __arm64_sys_unshare(const struct pt_regs *regs)
+{
+    return sys_unshare(PT_REGS_PARM1(regs));
+}
+
+asmlinkage long __arm64_sys_setns(const struct pt_regs *regs)
+{
+    return sys_setns(PT_REGS_PARM1(regs), PT_REGS_PARM2(regs));
+}
+#endif
+
 // https://elixir.bootlin.com/musl/v1.2.6/source/src/internal/syscall.h#L45
 #define ksyscall_0(name) __ksyscall(name, 0, 0, 0, 0, 0, 0)
 #define ksyscall_1(name, a) __ksyscall(name, a, 0, 0, 0, 0, 0)
