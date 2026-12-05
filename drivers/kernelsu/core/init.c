@@ -109,7 +109,7 @@ static int ksu_proc_show(struct seq_file *m, void *v)
 {
     seq_printf(m, "KazeSU version: %s\n", KSU_VERSION_FULL);
     seq_printf(m, "KSU_VERSION: %d\n", KSU_VERSION);
-    seq_printf(m, "UAPI_VERSION: 6\n");
+    seq_printf(m, "UAPI_VERSION: 7\n");
     seq_printf(m, "Hook mode: inline\n");
     seq_printf(m, "Kernel: %s\n", init_utsname()->nodename);
     seq_printf(m, "SUSFS: enabled\n");
