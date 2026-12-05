@@ -4,6 +4,7 @@
 #include <linux/module.h>
 #include <linux/rcupdate.h>
 #include <linux/sched.h>
+#include <linux/version.h>
 #include <linux/workqueue.h>
 #include <linux/moduleparam.h>
 
@@ -166,7 +167,9 @@ int __init kernelsu_init(void)
     ksu_sulog_init();
     ksu_adb_root_init();
     ksu_lsm_hook_init();
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 0, 0)
     ksu_selinux_hide_init();
+#endif
     ksu_avc_spoof_init();
     ksu_shell_su_adb_only_init();
 
@@ -255,7 +258,9 @@ void __exit kernelsu_exit(void)
 
     ksu_shell_su_adb_only_exit();
     ksu_avc_spoof_exit();
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 0, 0)
     ksu_selinux_hide_exit();
+#endif
     ksu_lsm_hook_exit();
     ksu_adb_root_exit();
     ksu_sulog_exit();
