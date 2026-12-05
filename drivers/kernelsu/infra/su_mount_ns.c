@@ -13,16 +13,36 @@
 #include <linux/syscalls.h>
 #include <linux/task_work.h>
 #include <linux/version.h>
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 0, 0)
 #include <uapi/linux/mount.h>
-
+#endif
 #include "arch.h"
 #include "klog.h" // IWYU pragma: keep
 #include "ksu.h"
 #include "infra/su_mount_ns.h"
 #include "util.h"
 
+/* Kernel 4.14 does not have path_mount() or MS_PRIVATE/MS_REC */
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 0, 0)
 extern int path_mount(const char *dev_name, struct path *path, const char *type_page, unsigned long flags,
                       void *data_page);
+#ifndef MS_PRIVATE
+#define MS_PRIVATE    (1 << 18)
+#endif
+#ifndef MS_REC
+#define MS_REC        (1 << 19)
+#endif
+#else
+static inline int path_mount_unavailable(const char *dev_name, struct path *path, const char *type_page,
+                                         unsigned long flags, void *data_page)
+{
+    pr_warn("path_mount() not available on kernel 4.14\n");
+    return -ENOSYS;
+}
+#define path_mount(a, b, c, d, e) path_mount_unavailable((a), (b), (c), (d), (e))
+#define MS_PRIVATE    (1 << 18)
+#define MS_REC        (1 << 19)
+#endif
 
 // global mode , need CAP_SYS_ADMIN and CAP_SYS_CHROOT to perform setns
 static void ksu_mnt_ns_global(void)
