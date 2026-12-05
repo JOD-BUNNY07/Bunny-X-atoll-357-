@@ -32,6 +32,20 @@
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 0, 0)
 #include <vdso/datapage.h>
 #include <vdso/clocksource.h>
+#else
+/* Kernel 4.14 lacks <vdso/datapage.h>; define minimal fallback types */
+enum vdso_clock_mode {
+	VDSO_CLOCKMODE_ARCHTIMER = 0,
+	VDSO_CLOCKMODE_MAX,
+};
+#define CS_HRES_COARSE 0
+#define CS_RAW 1
+
+struct vdso_data {
+	struct {
+		unsigned int clock_mode;
+	} clock_data[2];
+};
 #endif
 
 #ifndef MIDR_PARTNUM_SHIFT
@@ -134,6 +148,7 @@ static int set_spoof_cpu(const struct ksu_set_spoof_cpu_cmd *cmd)
             if (part != ARM_CPU_PART_NEOVERSE_N1 &&
                 part != ARM_CPU_PART_CORTEX_A76 &&
                 part != QCOM_CPU_PART_KRYO_4XX_GOLD) {
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 0, 0)
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 18, 0)
                 struct vdso_time_data **vdso_time_data_ptr =
                     (struct vdso_time_data **)find_kernel_symbol_exact(
@@ -194,6 +209,7 @@ static int set_spoof_cpu(const struct ksu_set_spoof_cpu_cmd *cmd)
                         ++missing;
                     }
                 }
+#endif
 
                 {
                     unsigned long *caps =
