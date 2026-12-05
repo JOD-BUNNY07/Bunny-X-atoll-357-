@@ -295,19 +295,28 @@ MODULE_IMPORT_NS(VFS_internal_I_am_really_a_filesystem_and_am_NOT_a_driver);
  * Kernel 4.14 does not generate __arm64_sys_* syscall wrappers.
  * Provide thin wrappers that extract arguments from pt_regs and
  * call the sys_* functions directly.
+ *
+ * On arm64, syscall arguments are in regs->regs[0]..regs->regs[5].
+ *
+ * sys_close() is exported from fs/open.c; sys_unshare() and sys_setns()
+ * are not exported, so declare them here as extern.
  */
+extern long sys_close(unsigned int fd);
+extern long sys_unshare(unsigned long unshare_flags);
+extern long sys_setns(int fd, int nstype);
+
 asmlinkage long __arm64_sys_close(const struct pt_regs *regs)
 {
-    return sys_close(PT_REGS_SYSCALL_PARM1(regs));
+    return sys_close(regs->regs[0]);
 }
 
 asmlinkage long __arm64_sys_unshare(const struct pt_regs *regs)
 {
-    return sys_unshare(PT_REGS_PARM1(regs));
+    return sys_unshare(regs->regs[0]);
 }
 
 asmlinkage long __arm64_sys_setns(const struct pt_regs *regs)
 {
-    return sys_setns(PT_REGS_PARM1(regs), PT_REGS_PARM2(regs));
+    return sys_setns(regs->regs[0], regs->regs[1]);
 }
 #endif
