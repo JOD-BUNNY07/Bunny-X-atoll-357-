@@ -13,10 +13,11 @@
 static long ksu_copy_from_user_retry(void *to, const void __user *from,
                                      unsigned long count)
 {
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 4, 0)
     long ret = copy_from_user_nofault(to, from, count);
     if (likely(!ret))
         return ret;
-
+#endif
     // we faulted! fallback to slow path
     return copy_from_user(to, from, count);
 }
