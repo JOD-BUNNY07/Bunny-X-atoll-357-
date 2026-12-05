@@ -182,7 +182,9 @@ int __init kernelsu_init(void)
     if (ksu_late_loaded) {
         pr_info("late load mode, skipping kprobe hooks\n");
 
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 0, 0)
         apply_kernelsu_rules();
+#endif
         cache_sid();
         setup_ksu_cred();
 

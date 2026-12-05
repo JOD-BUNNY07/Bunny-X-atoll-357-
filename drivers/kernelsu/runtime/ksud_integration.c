@@ -165,10 +165,11 @@ void ksu_handle_execveat_ksud(const char *path, struct user_arg_ptr *argv)
             pr_info("/system/bin/init second_stage executed\n");
             ksu_preinit_release();
             ksu_selinux_hide_handle_second_stage();
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 0, 0)
             apply_kernelsu_rules();
+#endif
             cache_sid();
             setup_ksu_cred();
-            // after apply_kernelsu_rules, so that selinux_hide has its sepolicy backup
             ksu_feature_apply_forced();
             // Not earlier: a blocked module failing to load in first stage
             // init is fatal, ksuinit uses modules.blocklist for that instead.
