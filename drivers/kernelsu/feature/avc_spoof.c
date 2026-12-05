@@ -2,6 +2,8 @@
 /* Adapted from KOWX712/KernelSU avc spoofing (GPL-2.0-only). */
 #include <linux/security.h>
 #include <linux/atomic.h>
+#include <linux/printk.h>
+#include <linux/ratelimit.h>
 #include <linux/version.h>
 #include <linux/string.h>
 
