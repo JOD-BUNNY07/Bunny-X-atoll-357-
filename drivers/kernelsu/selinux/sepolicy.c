@@ -1,3 +1,5 @@
+#include <linux/version.h>
+
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 0, 0)
 /*
  * struct policydb, struct avtab_node, struct type_datum, struct class_datum,
@@ -14,7 +16,6 @@
 #include <linux/gfp.h>
 #include <linux/printk.h>
 #include <linux/slab.h>
-#include <linux/version.h>
 #include <linux/vmalloc.h>
 
 #include "sepolicy.h"

@@ -1,3 +1,5 @@
+#include <linux/version.h>
+
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 0, 0)
 /*
  * selinux_hide.c depends on SELinux internal structures and functions
