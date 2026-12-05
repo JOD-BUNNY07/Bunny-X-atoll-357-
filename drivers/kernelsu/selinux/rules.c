@@ -15,6 +15,12 @@
 #include "linux/lsm_audit.h" // IWYU pragma: keep
 #include "xfrm.h"
 
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 0, 0)
+/*
+ * struct selinux_state, struct selinux_policy, policy_mutex, etc.
+ * are SELinux internal structures that don't exist in kernel 4.14.
+ * This file is only compiled on kernels >= 5.0.
+ */
 struct selinux_policy *backup_sepolicy;
 
 #define SELINUX_POLICY_INSTEAD_SELINUX_SS
@@ -540,3 +546,4 @@ out_free:
 
     return ret;
 }
+#endif /* LINUX_VERSION_CODE >= KERNEL_VERSION(5, 0, 0) */
