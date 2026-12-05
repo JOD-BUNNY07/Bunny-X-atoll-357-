@@ -299,13 +299,18 @@ endif
 # Hook mode - KazeSU v1.0.1 uses inline syscall table hooking
 $(info -- Hook mode: Inline (syscall table hook))
 
-# SUSFS sub-options
+# SUSFS sub-options (show y/n for all)
 ifeq ($(CONFIG_KSU_SUSFS), y)
-$(info --   SUS_PATH: $(CONFIG_KSU_SUSFS_SUS_PATH))
-$(info --   SUS_MOUNT: $(CONFIG_KSU_SUSFS_SUS_MOUNT))
-$(info --   SUS_KSTAT: $(CONFIG_KSU_SUSFS_SUS_KSTAT))
-$(info --   SUS_MAP: $(CONFIG_KSU_SUSFS_SUS_MAP))
-$(info --   OPEN_REDIRECT: $(CONFIG_KSU_SUSFS_OPEN_REDIRECT))
+$(info --   SUS_PATH: $(if $(filter y,$(CONFIG_KSU_SUSFS_SUS_PATH)),y,n))
+$(info --   SUS_MOUNT: $(if $(filter y,$(CONFIG_KSU_SUSFS_SUS_MOUNT)),y,n))
+$(info --   SUS_KSTAT: $(if $(filter y,$(CONFIG_KSU_SUSFS_SUS_KSTAT)),y,n))
+$(info --   SUS_MAP: $(if $(filter y,$(CONFIG_KSU_SUSFS_SUS_MAP)),y,n))
+$(info --   OPEN_REDIRECT: $(if $(filter y,$(CONFIG_KSU_SUSFS_OPEN_REDIRECT)),y,n))
+$(info --   SPOOF_UNAME: $(if $(filter y,$(CONFIG_KSU_SUSFS_SPOOF_UNAME)),y,n))
+$(info --   SPOOF_CMDLINE_OR_BOOTCONFIG: $(if $(filter y,$(CONFIG_KSU_SUSFS_SPOOF_CMDLINE_OR_BOOTCONFIG)),y,n))
+$(info --   ENABLE_LOG: $(if $(filter y,$(CONFIG_KSU_SUSFS_ENABLE_LOG)),y,n))
+$(info --   PRIORITY_UID_FILTER: $(if $(filter y,$(CONFIG_KSU_SUSFS_PRIORITY_UID_FILTER)),y,n))
+$(info --   HIDE_KSU_SUSFS_SYMBOLS: $(if $(filter y,$(CONFIG_KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS)),y,n))
 endif
 
 KSU_NEW_DCACHE_FLUSH := $(shell grep -q __flush_dcache_area $(srctree)/arch/arm64/include/asm/cacheflush.h ; echo $$?)
