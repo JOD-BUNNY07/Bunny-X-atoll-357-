@@ -4,10 +4,12 @@
 #include <linux/module.h>
 #include <linux/rcupdate.h>
 #include <linux/sched.h>
+#include <linux/seq_file.h>
 #include <linux/syscalls.h>
 #include <linux/version.h>
 #include <linux/workqueue.h>
 #include <linux/moduleparam.h>
+#include <linux/proc_fs.h>
 
 #include "policy/allowlist.h"
 #include "policy/app_profile.h"
@@ -102,11 +104,38 @@ module_param(spoof_release, charp, 0);
 static char *spoof_version = NULL;
 module_param(spoof_version, charp, 0);
 
+/* /proc/ksu entry: exposes KazeSU version/UAPI/hook-mode for manager detection */
+static int ksu_proc_show(struct seq_file *m, void *v)
+{
+    seq_printf(m, "KazeSU version: %s\n", KSU_VERSION_FULL);
+    seq_printf(m, "KSU_VERSION: %d\n", KSU_VERSION);
+    seq_printf(m, "UAPI_VERSION: 6\n");
+    seq_printf(m, "Hook mode: inline\n");
+    seq_printf(m, "Kernel: %s\n", init_utsname()->nodename);
+    seq_printf(m, "SUSFS: enabled\n");
+    return 0;
+}
+
+static int ksu_proc_open(struct inode *inode, struct file *file)
+{
+    return single_open(file, ksu_proc_show, NULL);
+}
+
+static const struct file_operations ksu_proc_fops = {
+    .owner = THIS_MODULE,
+    .open = ksu_proc_open,
+    .read = seq_read,
+    .llseek = seq_lseek,
+    .release = single_release,
+};
+
 int __init kernelsu_init(void)
 {
     int ret;
 
     pr_info("welcome to KernelSU version " __stringify(KERNEL_SU_VERSION) ", package name " KSU_PACKAGE_NAME "\n");
+
+    proc_create("ksu", 0444, NULL, &ksu_proc_fops);
 #if defined(__x86_64__) && !defined(CONFIG_KSU_X86_PATCH_SYSCALL_DISPATCHER)
     // If the kernel has the hardening patch, X86_FEATURE_INDIRECT_SAFE must be set
     if (!boot_cpu_has(X86_FEATURE_INDIRECT_SAFE)) {
