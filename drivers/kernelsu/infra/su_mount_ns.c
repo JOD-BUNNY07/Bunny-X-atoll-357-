@@ -40,8 +40,12 @@ static inline int path_mount_unavailable(const char *dev_name, struct path *path
     return -ENOSYS;
 }
 #define path_mount(a, b, c, d, e) path_mount_unavailable((a), (b), (c), (d), (e))
+#ifndef MS_PRIVATE
 #define MS_PRIVATE    (1 << 18)
+#endif
+#ifndef MS_REC
 #define MS_REC        (1 << 19)
+#endif
 #endif
 
 // global mode , need CAP_SYS_ADMIN and CAP_SYS_CHROOT to perform setns
