@@ -29,8 +29,10 @@
 #include <asm/cpu.h>
 #include <asm/cputype.h>
 #include <asm/cpufeature.h>
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 0, 0)
 #include <vdso/datapage.h>
 #include <vdso/clocksource.h>
+#endif
 
 #ifndef MIDR_PARTNUM_SHIFT
 #define MIDR_PARTNUM_SHIFT 4
