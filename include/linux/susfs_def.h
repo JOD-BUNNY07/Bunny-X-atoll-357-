@@ -92,6 +92,7 @@
 #define AS_FLAGS_SUS_KSTAT 35
 #define AS_FLAGS_OPEN_REDIRECT 36
 #define AS_FLAGS_SUS_MAP 39
+#define AS_FLAGS_SUS_PATH_SDCARDFS 41 /* set on an sdcardfs lower inode for a hidden path */
 
 #define ND_STATE_LOOKUP_LAST 32
 #define ND_STATE_OPEN_LAST 64
